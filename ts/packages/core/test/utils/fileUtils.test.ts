@@ -313,6 +313,28 @@ describe('fileUtils', () => {
 
       expect(result.name).toBe('file_ts1640995200000abc12345.custom-format');
     });
+
+    it('should save application/octet-stream and extensionless URL uploads with .bin', async () => {
+      for (const headers of [{ 'content-type': 'application/octet-stream' }, {}]) {
+        vi.clearAllMocks();
+
+        mockFetch.mockResolvedValueOnce(new Response(new Uint8Array(10), { status: 200, headers }));
+        createPresignedURL.mockResolvedValueOnce({
+          key: 'test-key',
+          type: 'new',
+          new_presigned_url: 'https://s3.example.com/upload',
+        });
+        mockFetch.mockResolvedValueOnce({ ok: true });
+
+        const result = await getFileDataAfterUploadingToS3('https://example.com/download', {
+          toolSlug: 'test-tool',
+          toolkitSlug: 'test-toolkit',
+          client: mockClient,
+        });
+
+        expect(result.name).toBe('file_ts1640995200000abc12345.bin');
+      }
+    });
   });
 
   describe('downloadFileFromS3', () => {
@@ -339,6 +361,21 @@ describe('fileUtils', () => {
 
       expect(result.name).toBe('api-tool_1640995200000abc12345.json');
     });
+
+    it.each(['application/octet-stream', '', 'binary'])(
+      'should use .bin extension for %j in downloadFileFromS3',
+      async mimeType => {
+        mockFetch.mockResolvedValue(downloadedFileResponse());
+
+        const result = await downloadFileFromS3({
+          toolSlug: 'api-tool',
+          s3Url: 'https://s3.example.com/output',
+          mimeType,
+        });
+
+        expect(result.name).toBe('api-tool_1640995200000abc12345.bin');
+      }
+    );
 
     it('should handle download failure', async () => {
       mockFetch.mockResolvedValue({

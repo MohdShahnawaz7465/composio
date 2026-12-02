@@ -7,6 +7,7 @@ describe('getExtensionFromMimeType', () => {
     expect(getExtensionFromMimeType('image/png')).toBe('png');
     expect(getExtensionFromMimeType('application/pdf')).toBe('pdf');
     expect(getExtensionFromMimeType('text/csv')).toBe('csv');
+    expect(getExtensionFromMimeType('application/octet-stream')).toBe('bin');
   });
 
   it.each(['constructor', '__proto__', 'toString', 'hasOwnProperty'])(
@@ -15,6 +16,10 @@ describe('getExtensionFromMimeType', () => {
       expect(getExtensionFromMimeType(mimeType)).toBe('bin');
     }
   );
+
+  it.each(['', 'binary'])('returns bin when mimeType %j has no slash', mimeType => {
+    expect(getExtensionFromMimeType(mimeType)).toBe('bin');
+  });
 });
 
 // The CLI's `composio execute` labels local files with the `mime` package, so the
